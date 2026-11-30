@@ -43,9 +43,19 @@ jobs:
         run: uv run playwright install --with-deps chromium-headless-shell
       - if: steps.head.outputs.current == 'true'
         run: make check-tape test build # a dispatch doesn't wait for CI
+      # IndexNow needs its key file on the site before it accepts URLs (argus-ci actions/indexnow).
+      - if: steps.head.outputs.current == 'true'
+        uses: smk762/argus-ci/.github/actions/indexnow@v1
+        with: { step: key, dir: out }
+
       - if: steps.head.outputs.current == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy out --project-name=argus-iris-demo --branch=main --commit-hash=${{ env.SHA }}
+
+      # Tell Bing and the other IndexNow engines about the pages: once a day per set of URLs, and never fails the job.
+      - if: steps.head.outputs.current == 'true'
+        uses: smk762/argus-ci/.github/actions/indexnow@v1
+        with: { step: submit, dir: out, site: https://iris.dragonhound.dev }
