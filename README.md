@@ -18,7 +18,7 @@ It shows the real dashboard and the decisions of the published broker, in a stat
 
 - **Real:** the broker, its HTTP API, admission, eviction, the log lines and the dashboard, all from the `argus-iris`
   wheel on PyPI (the version is pinned in [pyproject.toml](pyproject.toml)). The dashboard's `app.js` and `app.css` are
-  served byte for byte; `index.html` gains one stylesheet and one script.
+  served byte for byte; `index.html` gains one stylesheet, one script, and a header chip that marks the recording.
 - **Simulated:** the far side of the broker's HTTP calls ([record/world.py](record/world.py)): GPUs, models, services,
   and the clients that ask for leases. No real host, token or address is involved, and the recorder clears the
   environment before it starts.
@@ -47,7 +47,7 @@ To move to a newer argus-iris: change the pin, `uv lock`, `make tape`, and read 
 
 ## Deploy
 
-[pages.yml](.github/workflows/pages.yml) builds `out/` and uploads it to Cloudflare Pages on a push to `main`. It needs the
+[pages.yml](.github/workflows/pages.yml) builds `out/` and uploads it to Cloudflare Pages from every `dev` commit that passed CI. It needs the
 repo secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`, and the Pages project created once:
 `npx wrangler pages project create argus-iris-demo --production-branch main`.
 

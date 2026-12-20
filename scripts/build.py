@@ -1,6 +1,7 @@
 """Build the static site into out/: the tour, the tapes, and the dashboard from the installed argus-iris wheel.
 
-The dashboard's files are copied unchanged except index.html, which gains one stylesheet and one script tag.
+The dashboard's files are copied unchanged except index.html, which gains one stylesheet, one script tag,
+and a header chip that marks the replay as a recording with simulated cards.
 """
 
 from __future__ import annotations
@@ -39,6 +40,13 @@ def main() -> None:
         '<script type="module" src="app.js"></script>',
         '<link rel="stylesheet" href="../demo.css">\n  <script src="../shim.js"></script>\n'
         '  <script type="module" src="app.js"></script>',
+    )
+    html = once(
+        html,
+        '<span class="chip" id="mode" title="admission mode">…</span>',
+        '<span class="chip" id="mode" title="admission mode">…</span>\n'
+        '      <span class="chip warn" id="demo-recorded" title="This dashboard is replaying recorded output on simulated cards">'
+        "Recorded demo · simulated cards</span>",
     )
     index.write_text(html)
 

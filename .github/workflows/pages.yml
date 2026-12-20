@@ -1,27 +1,70 @@
 name: Deploy demo
-# Needs CLOUDFLARE_API_TOKEN (Pages: Edit), CLOUDFLARE_ACCOUNT_ID, and the Pages project created once (README, Deploy).
+
+# Builds the hosted demo (iris.dragonhound.dev) and deploys out to Cloudflare Pages project argus-iris-demo, by the
+# suite standard (argus-ci README, "pages-deploy"): prod-from: tag, so a v* release tag is production and every dev
+# commit that passed CI deploys to staging (https://dev.argus-iris-demo.pages.dev, noindex).
+#
+# Needs two repo secrets: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and CLOUDFLARE_ACCOUNT_ID.
+# Without them the run skips with a notice.
+#
+# The Pages project is created once (README, Deploy).
+
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [dev]
   push:
-    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
+
 permissions:
   contents: read
-concurrency:
-  group: pages
-  cancel-in-progress: true
+
 jobs:
   deploy:
+    # A pull request's CI run never deploys.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # On the job, so a skipped run never cancels a deploy.
+    concurrency:
+      group: pages-${{ github.ref }}
+      cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v4
+      - id: plan
+        uses: smk762/argus-ci/.github/actions/pages-deploy@v1
         with:
+          step: check
+          prod-from: tag
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - if: steps.plan.outputs.go == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
-      - run: uv run playwright install --with-deps chromium-headless-shell
-      - run: make check-tape test build
-      - uses: cloudflare/wrangler-action@v3
+
+      - if: steps.plan.outputs.go == 'true'
+        uses: astral-sh/setup-uv@v6
+      - if: steps.plan.outputs.go == 'true'
+        run: uv sync --locked
+      - if: steps.plan.outputs.go == 'true'
+        run: uv run playwright install --with-deps chromium-headless-shell
+      - if: steps.plan.outputs.go == 'true'
+        run: make check-tape test build # a dispatch doesn't wait for CI
+
+      - if: steps.plan.outputs.go == 'true'
+        uses: smk762/argus-ci/.github/actions/pages-deploy@v1
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy out --project-name=argus-iris-demo --branch=main
+          step: deploy
+          environment: ${{ steps.plan.outputs.environment }}
+          branch: ${{ steps.plan.outputs.branch }}
+          dir: out
+          project: argus-iris-demo
+          site: https://iris.dragonhound.dev
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

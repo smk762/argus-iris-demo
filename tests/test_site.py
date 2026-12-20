@@ -14,6 +14,8 @@ from scripts import build
 from tests.serve import OUT, start
 
 KEYS = ["contention", "eviction", "spill", "crash", "stall", "rehearse"]
+MARKER = "Recorded demo · simulated cards"
+TABS = ["GPUs", "Services", "Suite", "Connect"]
 
 
 @pytest.fixture(scope="module")
@@ -52,6 +54,14 @@ def test_dashboard_is_the_published_one(site):
         assert "default-src 'self'" in r.headers["Content-Security-Policy"]
 
 
+def test_dashboard_html_marks_the_recording(site):
+    html = (OUT / "dash/ui/index.html").read_text()
+    assert html.index('id="mode"') < html.index('id="demo-recorded"')
+    assert MARKER in html
+    with urlopen(site + "dash/ui/index.html") as r:
+        assert MARKER in r.read().decode()
+
+
 @pytest.mark.parametrize("key", KEYS)
 def test_every_step_of_every_scene(site, page, key):
     beats = json.loads((TAPE / f"{key}.json").read_text())["beats"]
@@ -59,6 +69,7 @@ def test_every_step_of_every_scene(site, page, key):
     dash = page.frame_locator("#dash")
     expect(dash.locator("#node-rtx3090")).to_be_visible()
     expect(dash.locator("#live")).to_have_text("recorded")
+    expect(dash.locator("#demo-recorded")).to_have_text(MARKER)
     for beat in beats:
         page.click("#next")
         expect(page.locator("#beat-title")).to_have_text(beat["title"])
@@ -119,6 +130,16 @@ def test_dashboard_alone_goes_to_the_tour(site, page):
     expect(page.locator("#play")).to_be_enabled()
 
 
+def test_every_dashboard_tab_shows_the_recording_marker(site, page):
+    page.goto(f"{site}#contention")
+    dash = page.frame_locator("#dash")
+    expect(dash.locator("#demo-recorded")).to_be_visible()
+    for name in TABS:
+        dash.get_by_role("tab", name=name).click()
+        expect(dash.locator("#demo-recorded")).to_be_visible()
+        expect(dash.locator("#demo-recorded")).to_have_text(MARKER)
+
+
 def test_a_missing_tape_is_reported(site, browser):
     pg = browser.new_page()
     pg.route("**/tape/*.json", lambda r: r.abort())
@@ -132,5 +153,6 @@ def test_phone_width_does_not_scroll_sideways(site, browser):
     for key in KEYS:
         pg.goto(f"{site}#{key}")
         expect(pg.locator("#play")).to_be_enabled()
+        expect(pg.frame_locator("#dash").locator("#demo-recorded")).to_be_visible()
         assert pg.evaluate("document.documentElement.scrollWidth") <= 390
     pg.close()

@@ -2,7 +2,7 @@
 name = "argus-iris-demo"
 version = "0"
 description = "Guided replay of argus-iris: the published broker, recorded against simulated GPU hosts"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 # The published wheel, pinned: the demo shows what `pip install argus-iris` gives you.
 dependencies = ["argus-iris[server,cli]==0.2.3"]
 
