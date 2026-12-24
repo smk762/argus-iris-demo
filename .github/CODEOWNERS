@@ -1,0 +1,4 @@
+# Changes to these need owner review.
+# The review gate itself, and the workflows, which deploy the demo.
+/.github/ @smk762
+/.github/CODEOWNERS @smk762
