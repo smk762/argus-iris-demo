@@ -37,7 +37,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - id: plan
-        uses: smk762/argus-ci/.github/actions/pages-deploy@v1
+        uses: smk762/argus-ci/.github/actions/pages-deploy@dede893964d6c0406293986960d6100953e4a984 # v1.5.0
         with:
           step: check
           prod-from: tag
@@ -60,7 +60,7 @@ jobs:
         run: make check-tape test build # a dispatch doesn't wait for CI
 
       - if: steps.plan.outputs.go == 'true'
-        uses: smk762/argus-ci/.github/actions/pages-deploy@v1
+        uses: smk762/argus-ci/.github/actions/pages-deploy@dede893964d6c0406293986960d6100953e4a984 # v1.5.0
         with:
           step: deploy
           environment: ${{ steps.plan.outputs.environment }}
