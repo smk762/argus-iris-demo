@@ -43,6 +43,7 @@ class Host:
     bf16: bool
     other_mb: int = 0  # used by things no process listing shows (a display)
     ram: tuple[int, int] = (65536, 41000)
+    watts: tuple[int, int] = (24, 310)  # idle, working
     procs: dict[str, Proc] = field(default_factory=dict)
     containers: list[dict] = field(default_factory=list)
     used_ollama: dict[str, int] = field(default_factory=dict)  # loaded model -> MB
@@ -57,7 +58,9 @@ class World:
         self._pid = 4000
         self.hosts = {
             "rtx3090": Host("rtx3090", "NVIDIA GeForce RTX 3090", 24576, "8.6", True, other_mb=620),
-            "rtx4060": Host("rtx4060", "NVIDIA GeForce RTX 4060", 8192, "8.9", True, ram=(32768, 18200)),
+            "rtx4060": Host(
+                "rtx4060", "NVIDIA GeForce RTX 4060", 8192, "8.9", True, ram=(32768, 18200), watts=(11, 108)
+            ),
             "gtx1070": Host("gtx1070", "NVIDIA GeForce GTX 1070 Ti", 8192, "6.1", False, ram=(32768, 24100)),
         }
         self.engines: dict[str, dict] = {}  # "host:port" -> {host, container, state, loaded_mb, residue}
@@ -81,7 +84,7 @@ class World:
 
     def _containers(self) -> None:
         for host in self.hosts:
-            self._add(host, "iris-agent", 9110, "iris-agent", "argus-iris")
+            self._add(host, "vramstoker-agent", 9110, "vramstoker-agent", "argus-iris")
         self._add("rtx3090", "comfyui", 8188)
         self._add("rtx3090", "argus-lens", 8100, "lens", "argus-lens")
         self._add("rtx3090", "argus-echo-xtts", 8141, "xtts", "argus-echo")
@@ -173,7 +176,7 @@ class World:
         return {
             "version": "1", "node": h.name, "taken_at": utcnow().isoformat(), "agent_version": "0.2.1",
             "gpus": [{"index": 0, "name": h.gpu, "uuid": f"GPU-{h.name}", "total_mb": h.total, "free_mb": h.total - used,
-                      "used_mb": used, "util_pct": 87 if busy else 0, "compute_capability": h.cc, "bf16": h.bf16}],
+                      "used_mb": used, "util_pct": 87 if busy else 0, "power_w": h.watts[busy], "compute_capability": h.cc, "bf16": h.bf16}],
             "processes": [{"pid": p.pid, "gpu": 0, "vram_mb": p.held(), "container": p.container, "container_id": None,
                            "service": p.service, "first_seen": BASE.isoformat(), "idle_s": p.idle()}
                           for p in h.procs.values() if p.vram > 0],

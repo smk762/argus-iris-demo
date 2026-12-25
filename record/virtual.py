@@ -1,7 +1,7 @@
-"""Virtual time: an event loop whose clock jumps to the next timer, and the patches that put argus-iris on it.
+"""Virtual time: an event loop whose clock jumps to the next timer, and the patches that put vramstoker on it.
 
-Nothing in argus-iris is replaced except where it reads the clock and where it draws random ids. `install()` must run
-before any other argus_iris module is imported: they bind `utcnow` by name.
+Nothing in vramstoker is replaced except where it reads the clock and where it draws random ids. `install()` must run
+before any vramstoker module is imported: they bind argus-cortex's `utc_now` by name.
 """
 
 from __future__ import annotations
@@ -55,21 +55,21 @@ def utcnow() -> datetime:
 
 def install() -> None:
     # Nothing from the recording machine: no tokens, no suite file, no state directory.
-    for name in [n for n in os.environ if n.startswith(("ARGUS_", "IRIS_"))]:
+    for name in [n for n in os.environ if n.startswith(("ARGUS_", "IRIS_", "VRAMSTOKER_"))]:
         del os.environ[name]
     os.environ["ARGUS_ENV_FILE"] = "off"
-    if "argus_iris.broker.state" in sys.modules:
-        if sys.modules["argus_iris.models"].utcnow is not utcnow:
-            raise RuntimeError("install() must run before argus_iris.broker is imported")
+    import argus_cortex
+
+    if "vramstoker.broker.state" in sys.modules:
+        if argus_cortex.utc_now is not utcnow:
+            raise RuntimeError("install() must run before vramstoker.broker is imported")
         return
+    argus_cortex.utc_now = utcnow
     import argus_cortex.service
-    import argus_iris.models
+    import vramstoker.broker.actions
+    import vramstoker.broker.leases
 
-    argus_iris.models.utcnow = utcnow
-    import argus_iris.broker.actions
-    import argus_iris.broker.leases
-
-    argus_iris.broker.actions.time = SimpleNamespace(monotonic=elapsed)
+    vramstoker.broker.actions.time = SimpleNamespace(monotonic=elapsed)
     # /health times its checks (latency_ms): on the real clock that differs from run to run.
     argus_cortex.service.time = SimpleNamespace(monotonic=elapsed, perf_counter=elapsed)
 
@@ -77,7 +77,7 @@ def install() -> None:
 def run(coro_fn, seed: int):
     """Run one scene on a fresh loop, with lease ids drawn from *seed*."""
     global _current
-    import argus_iris.broker.leases as leases
+    import vramstoker.broker.leases as leases
 
     rng = random.Random(seed)
     leases.uuid = SimpleNamespace(uuid4=lambda: uuid.UUID(int=rng.getrandbits(128), version=4))

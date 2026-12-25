@@ -10,7 +10,7 @@ a { color: var(--dh-accent); text-underline-offset: 2px; }
 .skip:focus { inset-inline-start: 1rem; inset-block-start: .5rem; background: var(--dh-surface); padding: .4rem .7rem; z-index: 9; }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; padding: .7rem max(16px, env(safe-area-inset-right)) .7rem max(16px, env(safe-area-inset-left)); border-block-end: 1px solid var(--dh-border); background: var(--dh-surface); }
-.top h1 { margin: 0; line-height: 0; }
+.top h1 { margin: 0; display: flex; align-items: center; gap: .55rem; font-size: var(--dh-text-2xl); line-height: 1.2; }
 .pitch { margin: 0; flex: 1 1 24rem; color: var(--dh-muted); font-size: var(--dh-text-sm); }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; font-size: var(--dh-text-sm); }
 .lockup.dark { display: none; }

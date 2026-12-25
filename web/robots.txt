@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://iris.dragonhound.dev/sitemap.xml
+Sitemap: https://vramstoker.dragonhound.dev/sitemap.xml

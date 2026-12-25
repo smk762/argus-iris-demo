@@ -1,4 +1,4 @@
-"""The five scenes. Captions are raised only after the broker has done what they say (Stage.until)."""
+"""The six scenes. Captions are raised only after the broker has done what they say (Stage.until)."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ async def contention(s: Stage) -> None:
     await s.until("forge queues", lambda: forge.state == "queued" and forge.record.reason)
     s.note("The next one does not fit, so it waits",
            f"argus-forge wants {gb(16000)}. Without a broker it would start, and one of the two would likely run out of memory. "
-           f"iris queues it and says why: “{forge.record.reason}”.", "rtx3090")  # fmt: skip
+           f"vramstoker queues it and says why: “{forge.record.reason}”.", "rtx3090")  # fmt: skip
     await asyncio.sleep(16)
 
     curator = s.lease(tenant="argus-curator", kind="faces", vram_mb=5000, priority="interactive",
@@ -122,7 +122,7 @@ async def eviction(s: Stage) -> None:
     await chat.release()
     s.note("The model stays for the next request",
            "The lease ends, but gemma3 stays loaded until something needs the room. With no "
-           "idle rule set for it, iris evicts a model only to make room.", "rtx4060")  # fmt: skip
+           "idle rule set for it, vramstoker evicts a model only to make room.", "rtx4060")  # fmt: skip
     await asyncio.sleep(12)
 
 
@@ -248,7 +248,7 @@ async def stall(s: Stage) -> None:
     await asyncio.sleep(10)
     s.note("The work stops. The heartbeats do not.",
            "The job died, but the loop that sends its heartbeats lives on. To a simple broker this lease looks perfectly "
-           "healthy. iris also watches the GPU, and ComfyUI's queue is empty.", "rtx3090")  # fmt: skip
+           "healthy. vramstoker also watches the GPU, and ComfyUI's queue is empty.", "rtx3090")  # fmt: skip
     await s.until("the lease stalls", lambda: proof.record.stalled_at is not None, 2400)
     quiet = round((proof.record.stalled_at - proof.record.active_at).total_seconds() / 60)
     s.note("Flagged as stalled",
@@ -262,7 +262,7 @@ async def stall(s: Stage) -> None:
     await s.until("the client hears it", lambda: proof.replies[-1]["yield_requested"])
     s.note("Now it is in the way, so it is asked to leave",
            "argus-atlas queues behind the stalled lease. Every heartbeat reply now carries yield_requested. A live client "
-           "would let go at its next safe point. iris does not kill running GPU work.", "rtx3090")  # fmt: skip
+           "would let go at its next safe point. vramstoker does not kill running GPU work.", "rtx3090")  # fmt: skip
     await s.until("it is reclaimed", lambda: proof.state == "refused", 1200)
     s.note("Asked for 15 minutes, then reclaimed",
            f"The request was ignored, so the reservation ends: “{proof.record.reason}”. Resuming that lease is refused "
@@ -271,7 +271,7 @@ async def stall(s: Stage) -> None:
     if not s.logged("resident_evicted", service="comfyui", confirmed=True):
         raise AssertionError("ComfyUI's cached model should have been evicted")
     s.note("And the card goes back to work",
-           "iris unloads the model ComfyUI had cached, waits for the GPU to confirm, and grants the bake. In the real "
+           "vramstoker unloads the model ComfyUI had cached, waits for the GPU to confirm, and grants the bake. In the real "
            "incident behind this scene, a dead job's 17 GB lease kept beating for 1 h 38 min and blocked a map bake. That is why the watchdog exists.", "rtx3090")  # fmt: skip
     s.world.comfy_queue, comfy.busy = 4, True
     await s.world.ramp("rtx3090", "comfyui", 11800, 12)
@@ -287,25 +287,25 @@ REHEARSE_POLICY = {"residents": [*POLICY["residents"], REHEARSE_RULE]}
 
 
 def approval_for_new_rule() -> list[str]:
-    """What `argus-iris check` says about adding REHEARSE_RULE to the deployed policy, from the real CLI."""
+    """What `vramstoker check` says about adding REHEARSE_RULE to the deployed policy, from the real CLI."""
     import json
     import tempfile
     from pathlib import Path
 
     import yaml
-    from argus_iris.cli import app
     from typer.testing import CliRunner
+    from vramstoker.cli import app
 
     with tempfile.TemporaryDirectory() as d:
-        files = {"iris.yaml": {"admission": "enforce", "nodes": NODES, "services": SERVICES},
+        files = {"vramstoker.yaml": {"admission": "enforce", "nodes": NODES, "services": SERVICES},
                  "policy.yaml": POLICY, "policy.next.yaml": REHEARSE_POLICY}  # fmt: skip
         for name, body in files.items():
             (Path(d) / name).write_text(yaml.safe_dump(body))
-        cfg = str(Path(d) / "iris.yaml")
+        cfg = str(Path(d) / "vramstoker.yaml")
         args = ["check", "-c", cfg, "--policy", f"{d}/policy.next.yaml", "--previous-config", cfg,
                 "--previous-policy", f"{d}/policy.yaml"]  # fmt: skip
         # Run as the deploy step does: not report-only, or the enforced rule would be read as unenforced.
-        out = CliRunner().invoke(app, args, env={"IRIS_REPORT_ONLY": ""})
+        out = CliRunner().invoke(app, args, env={"VRAMSTOKER_REPORT_ONLY": ""})
     if out.exit_code != 0:
         raise AssertionError(out.output)
     return json.loads(out.stdout)["approval"]
@@ -321,7 +321,7 @@ async def rehearse(s: Stage) -> None:
     s.note("Production's policy, on a broker that cannot act",
            f"This is a second broker, beside production on the same GPUs, with production's config and one new rule: "
            f"unload qwen3:8b after 10 idle minutes, enforce: true. It has been idle for {idle} minutes, so the rule is due. "
-           "But this broker runs with IRIS_REPORT_ONLY=1, so the dashboard says it would idle-kill, and "
+           "But this broker runs with VRAMSTOKER_REPORT_ONLY=1, so the dashboard says it would idle-kill, and "
            "admission is observe-only.", "rtx4060")  # fmt: skip
     await asyncio.sleep(12)
     r = await s.api.post(f"/residents/{qwen().id}/evict")
@@ -341,7 +341,7 @@ async def rehearse(s: Stage) -> None:
     await asyncio.sleep(8)
     reasons = approval_for_new_rule()
     s.note("Approved before production sees it",
-           f"Before either broker loaded the file, argus-iris check validated it with this release's own code and "
+           f"Before either broker loaded the file, vramstoker check validated it with this release's own code and "
            f"listed what needs a person: “{'; '.join(reasons)}”. Approve it, and production's broker unloads the "
            "model, confirmed by the GPU, as in Trust the GPU.", "rtx4060")  # fmt: skip
     await asyncio.sleep(14)
@@ -354,35 +354,35 @@ def rehearse_setup(s: Stage) -> None:
 
 SCENES = [
     Scene("contention", "Two jobs, one card", "Two jobs want more memory than the card has.",
-          "A free-memory check is a snapshot: two jobs can both pass it, then both load. iris keeps a reservation ledger "
+          "A free-memory check is a snapshot: two jobs can both pass it, then both load. vramstoker keeps a reservation ledger "
           "per card, so it does not grant leases that add up to more than the card, and it checks NVML as well for "
           "anything it was not told about.",
-          contention, [("Admission", "argus_iris.broker.leases:LeaseBook._admit"), ("The fit test", "argus_iris.broker.leases:_fit"),
-                       ("Queue order and aging", "argus_iris.broker.leases:LeaseBook._queue")]),
+          contention, [("Admission", "vramstoker.broker.leases:LeaseBook._admit"), ("The fit test", "vramstoker.broker.leases:_fit"),
+                       ("Queue order and aging", "vramstoker.broker.leases:LeaseBook._queue")]),
     Scene("eviction", "Trust the GPU", "Making room, and proving it.",
           "A service saying “unloaded” is a claim. Free memory on the card is a fact. An eviction counts only when the "
           "GPU's free memory has risen by at least half of what the model held.",
-          eviction, [("Choosing victims", "argus_iris.broker.leases:LeaseBook._plan"), ("Confirmation by NVML", "argus_iris.broker.actions:_freed"),
-                     ("Evict and wait", "argus_iris.broker.actions:evict_resident")]),
+          eviction, [("Choosing victims", "vramstoker.broker.leases:LeaseBook._plan"), ("Confirmation by NVML", "vramstoker.broker.actions:_freed"),
+                     ("Evict and wait", "vramstoker.broker.actions:evict_resident")]),
     Scene("spill", "Anywhere it fits", "Callers name a job, not a machine.",
           "Hard-coding hosts means idle cards beside overloaded ones. A lease names a target and the grant returns the "
           "address, so placement can change without touching a single caller.",
-          spill, [("Placement order", "argus_iris.broker.leases:candidates"), ("Granting", "argus_iris.broker.leases:LeaseBook._grant")]),
+          spill, [("Placement order", "vramstoker.broker.leases:candidates"), ("Granting", "vramstoker.broker.leases:LeaseBook._grant")]),
     Scene("crash", "When a client dies", "Nobody cleans up, and it does not matter.",
           "Anything that needs a clean shutdown to stay correct will break. Leases expire on their own, so a crash costs "
           "a minute of waiting rather than a manual fix.",
-          crash, [("Expiry", "argus_iris.broker.leases:LeaseBook.tick"), ("Heartbeats", "argus_iris.broker.leases:LeaseBook.heartbeat")]),
+          crash, [("Expiry", "vramstoker.broker.leases:LeaseBook.tick"), ("Heartbeats", "vramstoker.broker.leases:LeaseBook.heartbeat")]),
     Scene("stall", "Alive, but not working", "A heartbeat proves the client is alive, not that it works.",
-          "Preemption is cooperative. iris does not kill running GPU work: it asks first, waits, "
+          "Preemption is cooperative. vramstoker does not kill running GPU work: it asks first, waits, "
           "and only then withdraws the reservation. Reclaiming is off by default; this recording turns it on.",
-          stall, [("The stall watchdog", "argus_iris.broker.leases:LeaseBook._watch"), ("What counts as working", "argus_iris.broker.leases:LeaseBook._working")],
+          stall, [("The stall watchdog", "vramstoker.broker.leases:LeaseBook._watch"), ("What counts as working", "vramstoker.broker.leases:LeaseBook._working")],
           {"lease_stall_reclaim": True}),
     Scene("rehearse", "Rehearse before you enforce", "A broker that reports and never acts.",
           "A new policy rule is easiest to trust once you have watched it on the real cards. A report-only broker runs "
           "production's files beside production and changes nothing: every rule only reports, admission only "
-          "observes, and manual actions are refused. `argus-iris check` lists what a change needs approval for.",
-          rehearse, [("Report-only", "argus_iris.broker.config:report_only"), ("Every rule unenforced", "argus_iris.broker.policy:unenforce"),
-                     ("What needs approval", "argus_iris.cli:check")],
-          policy=REHEARSE_POLICY, env={"IRIS_REPORT_ONLY": "1", "ARGUS_GPU_BROKER_TOKEN": "rehearsal"}),
+          "observes, and manual actions are refused. `vramstoker check` lists what a change needs approval for.",
+          rehearse, [("Report-only", "vramstoker.broker.config:report_only"), ("Every rule unenforced", "vramstoker.broker.policy:unenforce"),
+                     ("What needs approval", "vramstoker.cli:check")],
+          policy=REHEARSE_POLICY, env={"VRAMSTOKER_REPORT_ONLY": "1"}),
 ]  # fmt: skip
 SETUP = {"eviction": eviction_setup, "rehearse": rehearse_setup}
