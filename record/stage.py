@@ -8,10 +8,10 @@ import os
 
 import httpx
 import structlog
-from argus_iris.broker.config import BrokerConfig
-from argus_iris.broker.policy import Policy
-from argus_iris.broker.state import Broker
-from argus_iris.server.app import create_app
+from vramstoker.broker.config import BrokerConfig
+from vramstoker.broker.policy import Policy
+from vramstoker.broker.state import Broker
+from vramstoker.server.app import create_app
 
 from record.virtual import BASE, elapsed
 from record.world import World
@@ -59,12 +59,13 @@ SERVICES = [
     _engine("whisper", "rtx4060", 8144, "argus-echo-whisper"),
     _engine("echo-xtts", "rtx3090", 8141, "argus-echo-xtts", serves=["xtts"]),
 ]
-# argus-lens is not configured: it registers itself, and iris finds its container in the agent's inventory.
+# argus-lens is not configured: it registers itself, and vramstoker finds its container in the agent's inventory.
 LENS = {
     "tenant": "argus-lens",
     "kinds": [{"kind": "caption", "vram_mb": 5400}],
     "residents": [{"name": "lens-captioner", "adapter": "argus-http", "container": "argus-lens", "port": 8100}],
 }
+OPERATOR_TOKEN = "VRAMSTOKER_OPERATOR_TOKEN"
 POLICY = {"residents": [{"match": {"node": "gtx1070", "ollama": "nomic-embed-text:*"}, "keepalive": "always"}]}
 
 
@@ -143,13 +144,14 @@ class Stage:
         client = httpx.AsyncClient(transport=httpx.MockTransport(self.world.handle))
         self.broker = Broker(cfg, client=client, policy=Policy.model_validate(policy or POLICY))
         self.app = create_app(broker=self.broker, poll=False)
-        # A scene that sets the caller token (ARGUS_GPU_BROKER_TOKEN) has its clients send it, as cortex's would.
-        token = os.environ.get("ARGUS_GPU_BROKER_TOKEN")
+        # Every route that changes something needs the caller token, and is closed while the broker has none (ADR-0013).
+        # record() sets it for every scene; the clients send it, as cortex's would.
+        token = os.environ["ARGUS_GPU_BROKER_TOKEN"]
         self.api = httpx.AsyncClient(
             transport=httpx.ASGITransport(app=self.app),
             base_url="http://broker:8120",
             timeout=None,
-            headers={"Authorization": f"Bearer {token}"} if token else None,
+            headers={"Authorization": f"Bearer {token}"},
         )
 
     def spawn(self, coro) -> asyncio.Task:
@@ -179,14 +181,29 @@ class Stage:
         self.spawn(self._collect())
         self.spawn(self.broker.run())
         (await self.api.post("/tenants", json=LENS)).raise_for_status()
-        await asyncio.sleep(21)
-        for path in ("health", "config", "services", "registry", "directory"):
+        await asyncio.sleep(6)
+        await self._approve(LENS["tenant"])
+        await asyncio.sleep(15)
+        for path in ("health", "nodes", "config", "services", "registry", "directory", "bench"):
             r = await self.api.get(f"/{path}")
             r.raise_for_status()
             self.http[path] = r.json()
         self.http["health"]["started_at"] = BASE.isoformat()
         self.zero, self.recording = elapsed(), True
         self.init = [{"e": "node", "d": json.loads(s.model_dump_json())} for s in self.broker.nodes.values()]
+
+    async def _approve(self, tenant: str) -> None:
+        """The operator lets the broker send requests to a registered tenant's services (ADR-0025). The token is set for
+        this only: the recorded broker has none, so the replay offers no configuration it cannot change."""
+        os.environ[OPERATOR_TOKEN] = "operator"
+        try:
+            auth = {"Authorization": "Bearer operator"}
+            rows = (await self.api.get("/registry", headers=auth)).raise_for_status().json()["tenants"]
+            ids = [p["approval"] for row in rows if row["tenant"] == tenant for p in row["placements"]]
+            r = await self.api.post(f"/operator/tenants/{tenant}/approve", json={"approvals": ids}, headers=auth)
+            r.raise_for_status()
+        finally:
+            del os.environ[OPERATOR_TOKEN]
 
     def lease(self, **request) -> Lease:
         return Lease(self, **request)

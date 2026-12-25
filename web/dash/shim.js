@@ -1,7 +1,7 @@
 // Loaded before the dashboard's own app.js, which is served exactly as published. It gives the page recorded answers
 // instead of a broker: the clock, the API reads and the event stream come from the replay in the parent window.
 (() => {
-  const replay = window.parent !== window && window.parent.irisReplay;
+  const replay = window.parent !== window && window.parent.brokerReplay;
   if (!replay) {
     location.replace("../../");
     return;
@@ -35,7 +35,7 @@
   };
 
   // Evict and Warm answer "this is a recording" at once instead of first asking for a token.
-  try { sessionStorage.setItem("iris-broker-token", "recording"); } catch { /* storage blocked: it will ask */ }
+  try { sessionStorage.setItem("vramstoker-broker-token", "recording"); } catch { /* storage blocked: it will ask */ }
   addEventListener("load", () => {
     for (const el of document.querySelectorAll(".snippet code")) el.textContent = el.textContent.replace(/https?:\/\/[^\s]+\/dash/g, "http://<broker>:8120");
     for (const a of document.querySelectorAll('a[href^="http"]')) a.target = "_top";

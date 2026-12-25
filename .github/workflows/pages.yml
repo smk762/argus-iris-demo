@@ -1,6 +1,6 @@
 name: Deploy demo
 
-# Builds the hosted demo (iris.dragonhound.dev) and deploys out to Cloudflare Pages project argus-iris-demo, by the
+# Builds the hosted demo (vramstoker.dragonhound.dev) and deploys out to Cloudflare Pages project argus-iris-demo, by the
 # suite standard (argus-ci README, "pages-deploy"): prod-from: tag, so a v* release tag is production and every dev
 # commit that passed CI deploys to staging (https://dev.argus-iris-demo.pages.dev, noindex).
 #
@@ -8,7 +8,7 @@ name: Deploy demo
 # CLOUDFLARE_ACCOUNT_ID.
 # Without them the run skips with a notice.
 #
-# The Pages project is created once (README, Deploy).
+# The Pages project is created once (README, Deploy). It keeps the name it was made with: Pages cannot rename one.
 
 on:
   workflow_run:
@@ -67,6 +67,6 @@ jobs:
           branch: ${{ steps.plan.outputs.branch }}
           dir: out
           project: argus-iris-demo
-          site: https://iris.dragonhound.dev
+          site: https://vramstoker.dragonhound.dev
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

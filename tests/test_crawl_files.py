@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.robotparser import RobotFileParser
 
 WEB = Path(__file__).parent.parent / "web"
-HOME = "https://iris.dragonhound.dev/"
+HOME = "https://vramstoker.dragonhound.dev/"
 
 
 def test_the_page_has_one_canonical_url():
@@ -22,7 +22,7 @@ def test_the_page_has_a_descriptive_h1():
     h1s = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     assert len(h1s) == 1
     text = re.sub(r"<[^>]+>", "", h1s[0]).strip()
-    assert "argus-iris" in text and len(text) > len("argus-iris")
+    assert "vramstoker" in text and len(text) > len("vramstoker")
 
 
 def test_crawlers_are_allowed_and_the_sitemap_lists_the_page():

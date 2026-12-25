@@ -1,4 +1,4 @@
-"""Build the static site into out/: the tour, the tapes, and the dashboard from the installed argus-iris wheel.
+"""Build the static site into out/: the tour, the tapes, and the dashboard from the installed vramstoker wheel.
 
 The dashboard's files are copied unchanged except index.html, which gains one stylesheet, one script tag,
 and a header chip that marks the replay as a recording with simulated cards.
@@ -12,10 +12,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "out"
+# data: images: the dashboard draws its card background as an inline SVG.
 # Cloudflare Web Analytics is on for the zone, as on dragonhound.dev: its edge adds the beacon script to HTML.
 CSP = "; ".join(
     [
-        "default-src 'self'", "script-src 'self' https://static.cloudflareinsights.com", "style-src 'self'", "img-src 'self'", "connect-src 'self' https://cloudflareinsights.com",
+        "default-src 'self'", "script-src 'self' https://static.cloudflareinsights.com", "style-src 'self'", "img-src 'self' data:", "connect-src 'self' https://cloudflareinsights.com",
         "frame-src 'self'", "frame-ancestors 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
     ]
 )  # fmt: skip
@@ -32,7 +33,7 @@ def main() -> None:
     shutil.copytree(ROOT / "web", OUT)
     shutil.copytree(ROOT / "tape", OUT / "tape")
     ui = OUT / "dash" / "ui"
-    shutil.copytree(str(files("argus_iris") / "ui"), ui)
+    shutil.copytree(str(files("vramstoker") / "ui"), ui)
 
     index = ui / "index.html"
     html = once(
