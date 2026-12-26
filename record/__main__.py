@@ -7,19 +7,26 @@ import inspect
 import json
 import os
 import sys
+from importlib.metadata import distribution
 from pathlib import Path
 
 from record import virtual
 
 virtual.install()
 
-import argus_iris  # noqa: E402
+import vramstoker  # noqa: E402
 
 from record.scenes import SCENES, SETUP, Scene  # noqa: E402
 from record.stage import Stage  # noqa: E402
 
 TAPE = Path(__file__).parent.parent / "tape"
-REPO = "https://github.com/smk762/argus-iris/blob"
+REPO = "https://github.com/smk762/vramstoker/blob"
+
+
+def source_ref() -> str:
+    """The commit a git pin installed, else the release's tag."""
+    origin = json.loads(distribution("vramstoker").read_text("direct_url.json") or "{}")
+    return origin.get("vcs_info", {}).get("commit_id") or f"v{vramstoker.__version__}"
 
 
 def code_link(spec: str) -> str:
@@ -28,7 +35,7 @@ def code_link(spec: str) -> str:
     for part in name.split("."):
         obj = getattr(obj, part)
     line = inspect.getsourcelines(obj)[1]
-    return f"{REPO}/v{argus_iris.__version__}/src/{module.replace('.', '/')}.py#L{line}"
+    return f"{REPO}/{source_ref()}/src/{module.replace('.', '/')}.py#L{line}"
 
 
 def record(scene: Scene, seed: int) -> dict:
@@ -42,8 +49,9 @@ def record(scene: Scene, seed: int) -> dict:
         stage.recording = False
         return stage
 
-    before = {k: os.environ.get(k) for k in scene.env}
-    os.environ.update(scene.env)
+    env = {"ARGUS_GPU_BROKER_TOKEN": "recording"} | scene.env
+    before = {k: os.environ.get(k) for k in env}
+    os.environ.update(env)
     try:
         s = virtual.run(play, seed)
     finally:
@@ -56,7 +64,7 @@ def record(scene: Scene, seed: int) -> dict:
     return {
         "key": scene.key, "title": scene.title, "lede": scene.lede, "why": scene.why,
         "code": [{"label": label, "url": code_link(spec)} for label, spec in scene.code],
-        "iris": argus_iris.__version__, "start": (virtual.BASE.timestamp() + s.zero) * 1000, "duration": end,
+        "version": vramstoker.__version__, "start": (virtual.BASE.timestamp() + s.zero) * 1000, "duration": end,
         "http": s.http, "init": s.init, "events": s.events, "logs": s.logs, "beats": s.beats,
     }  # fmt: skip
 

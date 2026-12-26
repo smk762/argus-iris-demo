@@ -44,7 +44,7 @@ function convert(x, from, to) {
 const total = () => marks.at(-1).w;
 
 // ---------- what the dashboard asks for ----------
-window.irisReplay = {
+window.brokerReplay = {
   now: () => (tape ? tape.start + t * 1000 : 0),
   http: (path) => tape?.http[path],
   attach(stream) {
@@ -198,7 +198,7 @@ async function open(key, { at = null, play = playing, beat = null } = {}) {
   history.replaceState(null, "", `#${key}`);
   $("lede").textContent = tape.lede;
   $("why-text").textContent = tape.why;
-  $("version").textContent = `argus-iris ${tape.iris}`;
+  $("version").textContent = `vramstoker ${tape.version}`;
   $("code").replaceChildren(...tape.code.map((c) => {
     const li = document.createElement("li");
     const a = Object.assign(document.createElement("a"), { href: c.url, textContent: c.label });

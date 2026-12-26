@@ -1,7 +1,7 @@
-# argus-iris-demo
+# vramstoker demo
 
-A guided, six-scene replay of [argus-iris](https://github.com/smk762/argus-iris), a lease broker for a few mixed GPUs.
-It shows the real dashboard and the decisions of the published broker, in a static page with no server and no GPU.
+A guided, six-scene replay of [vramstoker](https://github.com/smk762/vramstoker), a lease broker for a few mixed GPUs.
+It shows the real dashboard and the decisions of the real broker, in a static page with no server and no GPU.
 
 ![The tour beside the dashboard: a batch job running, a training job queued, an interactive job granted ahead of it](docs/demo.png)
 
@@ -16,14 +16,14 @@ It shows the real dashboard and the decisions of the published broker, in a stat
 
 ## How it was recorded
 
-- **Real:** the broker, its HTTP API, admission, eviction, the log lines and the dashboard, all from the `argus-iris`
-  wheel on PyPI (the version is pinned in [pyproject.toml](pyproject.toml)). The dashboard's `app.js` and `app.css` are
+- **Real:** the broker, its HTTP API, admission, eviction, the log lines and the dashboard, all from the `vramstoker`
+  package, pinned in [pyproject.toml](pyproject.toml): a commit until 0.8.0, the first release under this name, is on PyPI. The dashboard's `app.js` and `app.css` are
   served byte for byte; `index.html` gains one stylesheet, one script, and a header chip that marks the recording.
 - **Simulated:** the far side of the broker's HTTP calls ([record/world.py](record/world.py)): GPUs, models, services,
   and the clients that ask for leases. No real host, token or address is involved, and the recorder clears the
   environment before it starts.
 - **Time:** scenes run on an event loop whose clock jumps to the next timer ([record/virtual.py](record/virtual.py)), so
-  all six, the longest 51 minutes, record in about three seconds. Lease ids are seeded. argus-iris (and the health check it takes from
+  all six, the longest 51 minutes, record in about three seconds. Lease ids are seeded. vramstoker (and the health check it takes from
   argus-cortex) is patched only where it reads the clock and draws ids.
 - **Captions:** each one is raised only after the broker has done what it describes; a scene whose story does not happen
   fails to record. CI records every scene again and fails if a committed tape would change.
@@ -43,12 +43,13 @@ make test
 make lint
 ```
 
-To move to a newer argus-iris: change the pin, `uv lock`, `make tape`, and read the captions against the new behaviour.
+To move to a newer vramstoker: change the pin, `uv lock`, `make tape`, and read the captions against the new behaviour.
 
 ## Deploy
 
-[pages.yml](.github/workflows/pages.yml) builds `out/` and uploads it to Cloudflare Pages from every `dev` commit that passed CI. It needs the
-repo secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`, and the Pages project created once:
+[pages.yml](.github/workflows/pages.yml) builds `out/` and uploads it to Cloudflare Pages: every `dev` commit that
+passed CI goes to staging (<https://dev.argus-iris-demo.pages.dev>), and a `v*` tag goes to production (<https://vramstoker.dragonhound.dev>). It needs the
+`cloudflare-pages` environment's secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`, and the Pages project created once:
 `npx wrangler pages project create argus-iris-demo --production-branch main`.
 
 `web/vendor/dh/` is copied unchanged from <https://dragonhound.dev/brand/v1/>. MIT licensed.

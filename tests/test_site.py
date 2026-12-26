@@ -15,7 +15,7 @@ from tests.serve import OUT, start
 
 KEYS = ["contention", "eviction", "spill", "crash", "stall", "rehearse"]
 MARKER = "Recorded demo · simulated cards"
-TABS = ["GPUs", "Services", "Suite", "Connect"]
+TABS = ["GPUs", "Services", "Suite", "Benchmark", "Connect", "Manage"]
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +47,7 @@ def page(browser):
 
 
 def test_dashboard_is_the_published_one(site):
-    ui = files("argus_iris") / "ui"
+    ui = files("vramstoker") / "ui"
     for name in ("app.js", "app.css"):
         assert (OUT / "dash/ui" / name).read_bytes() == (ui / name).read_bytes()
     with urlopen(site) as r:
@@ -116,6 +116,18 @@ def test_the_stall_is_marked(site, page):
         page.click("#next")
     expect(leases(page)).to_contain_text("granted · stalled")
     expect(leases(page)).to_contain_text("asked to yield")
+
+
+def test_leases_come_first_on_the_card(site, page):
+    page.goto(f"{site}#contention")
+    for _ in range(3):
+        page.click("#next")
+    deck = page.frame_locator("#dash").locator("#node-rtx3090 .stoker-deck")
+    expect(deck.locator('[data-item-key^="l:"]')).to_have_count(3)
+    tops = deck.locator(".stoker-item").evaluate_all(
+        "els => els.map(e => [e.dataset.itemKey.startsWith('l:'), e.getBoundingClientRect().top])"
+    )
+    assert max(y for lease, y in tops if lease) < min(y for lease, y in tops if not lease)
 
 
 def test_actions_say_it_is_a_recording(site, page):

@@ -3,6 +3,8 @@
 #live .dot { animation: none !important; }
 .node { scroll-margin-block-start: 5rem; transition: outline-color .2s; outline: 2px solid transparent; outline-offset: 6px; border-radius: var(--dh-radius-lg); }
 .node.demo-focus { outline-color: var(--dh-accent); }
-/* The tour is about leases: show them first, and give every table the full width so it stays a table. */
+/* The tour is about leases: show them first, with the broker's whole reason, and give every table the full width. */
+.stoker-item[data-item-key^="l:"] { order: -1; }
+.stoker-item[data-item-key^="l:"] .stoker-item-detail { white-space: normal; }
 .node .tables { display: flex; flex-direction: column; }
 .node .tables > .table-wrap:has(table.leases) { order: -1; }
