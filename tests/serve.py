@@ -10,8 +10,14 @@ from pathlib import Path
 OUT = Path(__file__).parent.parent / "out"
 
 
+def dash() -> Path:
+    """The dashboard's directory, named after its contents (scripts/build.py)."""
+    (found,) = OUT.glob("dash-*")
+    return found
+
+
 def headers() -> list[tuple[str, str]]:
-    lines = (OUT / "_headers").read_text().split("\n/dash")[0].splitlines()  # the /* block
+    lines = (OUT / "_headers").read_text().split("\n/dash-")[0].splitlines()  # the /* block
     pairs = (line.strip().split(": ", 1) for line in lines if line.startswith("  "))
     return [(k, v) for k, v in pairs if k != "Strict-Transport-Security"]
 
