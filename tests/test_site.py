@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+import shutil
 from importlib.resources import files
 from urllib.request import urlopen
 
@@ -11,7 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from record.__main__ import TAPE
 from scripts import build
-from tests.serve import OUT, start
+from tests.serve import OUT, dash, start
 
 KEYS = ["contention", "eviction", "spill", "crash", "stall", "rehearse"]
 MARKER = "Recorded demo · simulated cards"
@@ -49,16 +51,16 @@ def page(browser):
 def test_dashboard_is_the_published_one(site):
     ui = files("vramstoker") / "ui"
     for name in ("app.js", "app.css"):
-        assert (OUT / "dash/ui" / name).read_bytes() == (ui / name).read_bytes()
+        assert (dash() / "ui" / name).read_bytes() == (ui / name).read_bytes()
     with urlopen(site) as r:
         assert "default-src 'self'" in r.headers["Content-Security-Policy"]
 
 
 def test_dashboard_html_marks_the_recording(site):
-    html = (OUT / "dash/ui/index.html").read_text()
+    html = (dash() / "ui/index.html").read_text()
     assert html.index('id="mode"') < html.index('id="demo-recorded"')
     assert MARKER in html
-    with urlopen(site + "dash/ui/index.html") as r:
+    with urlopen(f"{site}{dash().name}/ui/index.html") as r:
         assert MARKER in r.read().decode()
 
 
@@ -78,8 +80,28 @@ def test_every_step_of_every_scene(site, page, key):
 
 
 def test_the_dashboard_frame_gets_no_second_beacon(site):
-    frame = (OUT / "_headers").read_text().split("/dash/ui/*")[1]
+    frame = (OUT / "_headers").read_text().split(f"/{dash().name}/ui/*")[1]
     assert "no-transform" in frame
+
+
+def test_a_browser_with_an_old_deploy_cached_gets_the_new_scripts(site, monkeypatch, tmp_path):
+    # Scripts and styles are cached for hours and the HTML is not, so whatever changes must change its address.
+    html = (OUT / "index.html").read_text() + (OUT / "404.html").read_text()
+    local = [u for u in re.findall(r'(?:src|href)="([^"]+\.(?:js|css)[^"]*)"', html) if not u.startswith("http")]
+    assert len(local) >= 8 and all(re.search(r"\?v=\w{10}$", u) for u in local), local
+    assert f'"{dash().name}/ui/index.html"' in (OUT / "demo.js").read_text()
+    before, page = dash().name, re.search(r"demo\.js\?v=\w+", html)[0]
+
+    root = tmp_path / "changed"
+    shutil.copytree(build.ROOT / "web", root / "web")
+    shutil.copytree(build.ROOT / "tape", root / "tape")
+    (root / "web/dash/shim.js").write_text((root / "web/dash/shim.js").read_text() + "// changed\n")
+    monkeypatch.setattr(build, "ROOT", root)
+    monkeypatch.setattr(build, "OUT", root / "out")
+    build.main()
+    (after,) = (root / "out").glob("dash-*")
+    assert after.name != before
+    assert page not in (root / "out/index.html").read_text()  # demo.js names the new directory, so it changed too
 
 
 def test_there_is_a_404_page(site):
@@ -137,7 +159,7 @@ def test_actions_say_it_is_a_recording(site, page):
 
 
 def test_dashboard_alone_goes_to_the_tour(site, page):
-    page.goto(f"{site}dash/ui/index.html")
+    page.goto(f"{site}{dash().name}/ui/index.html")
     page.wait_for_url(lambda u: u.split("#")[0] == site)
     expect(page.locator("#play")).to_be_enabled()
 
