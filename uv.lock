@@ -639,14 +639,18 @@ wheels = [
 
 [[package]]
 name = "vramstoker"
-version = "0.5.1.dev351+gb2b0df2c1"
-source = { git = "https://github.com/smk762/vramstoker?rev=b2b0df2c19f70b3ddc5c015bff94971036e008ae#b2b0df2c19f70b3ddc5c015bff94971036e008ae" }
+version = "0.8.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "rich" },
     { name = "structlog" },
     { name = "typer" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/57/e9/2c7ecb865b418af4f363cc5e1afc58f8aa4410aef7929cc86fa350ba8e8e/vramstoker-0.8.0.tar.gz", hash = "sha256:4847e478c023ff4bb34cd7261f7d54a636a5d7cd790c7bebc02ad77663640a99", size = 865123, upload-time = "2026-12-27T00:00:54.686Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6d/cd/b73ae7f86a48691c09aff20da1a94add8a054a49cfbfca5348beaf508da7/vramstoker-0.8.0-py3-none-any.whl", hash = "sha256:03069470c5876b8c1d3ab78157f07e07c51763420b6ee61673a5e5212214db4a", size = 257615, upload-time = "2026-12-27T00:00:53.487Z" },
 ]
 
 [package.optional-dependencies]
@@ -679,7 +683,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "vramstoker", extras = ["server", "cli"], git = "https://github.com/smk762/vramstoker?rev=b2b0df2c19f70b3ddc5c015bff94971036e008ae" }]
+requires-dist = [{ name = "vramstoker", extras = ["server", "cli"], specifier = "==0.8.0" }]
 
 [package.metadata.requires-dev]
 dev = [

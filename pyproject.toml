@@ -4,7 +4,7 @@ version = "0"
 description = "Guided replay of vramstoker: the published broker, recorded against simulated GPU hosts"
 requires-python = ">=3.12"
 # The published wheel, pinned: the demo shows what `pip install vramstoker` gives you.
-dependencies = ["vramstoker[server,cli]"]
+dependencies = ["vramstoker[server,cli]==0.8.0"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff==0.15.16", "playwright>=1.45"]
@@ -23,5 +23,3 @@ ignore = ["E501"]
 testpaths = ["tests"]
 pythonpath = ["."]
 
-[tool.uv.sources]
-vramstoker = { git = "https://github.com/smk762/vramstoker", rev = "b2b0df2c19f70b3ddc5c015bff94971036e008ae" }
