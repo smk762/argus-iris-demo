@@ -17,7 +17,7 @@ It shows the real dashboard and the decisions of the real broker, in a static pa
 ## How it was recorded
 
 - **Real:** the broker, its HTTP API, admission, eviction, the log lines and the dashboard, all from the `vramstoker`
-  package, pinned in [pyproject.toml](pyproject.toml): a commit until 0.8.0, the first release under this name, is on PyPI. The dashboard's `app.js` and `app.css` are
+  package, pinned in [pyproject.toml](pyproject.toml). The dashboard's `app.js` and `app.css` are
   served byte for byte; `index.html` gains one stylesheet, one script, and a header chip that marks the recording.
 - **Simulated:** the far side of the broker's HTTP calls ([record/world.py](record/world.py)): GPUs, models, services,
   and the clients that ask for leases. No real host, token or address is involved, and the recorder clears the
