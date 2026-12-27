@@ -253,8 +253,11 @@ $("scenes").append(...SCENES.map((key, i) => {
   return li;
 }));
 
-// The dashboard follows this page's theme.
-document.addEventListener("dh-theme-change", (e) => $("dash").contentWindow?.dhTheme?.set(e.detail.theme));
+// The dashboard follows this page's theme. set() stores a choice in the family's cookie, so it gets only what the visitor
+// chose (null: follow the system). A change of the system's own theme is no choice, and the dashboard sees it itself.
+document.addEventListener("dh-theme-change", (e) => {
+  if (e.detail.source !== "system") $("dash").contentWindow?.dhTheme?.set(e.detail.stored);
+});
 $("dash").addEventListener("load", () => {
   const win = $("dash").contentWindow;
   if (document.documentElement.dataset.theme) win.dhTheme?.set(document.documentElement.dataset.theme);

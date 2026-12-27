@@ -174,6 +174,23 @@ def test_every_dashboard_tab_shows_the_recording_marker(site, page):
         expect(dash.locator("#demo-recorded")).to_have_text(MARKER)
 
 
+def test_a_system_theme_change_is_not_stored_as_a_choice(site, page):
+    theme = "document.cookie + '|' + dhTheme.effective()"
+    page.emulate_media(color_scheme="dark")
+    page.goto(f"{site}#contention")
+    expect(page.frame_locator("#dash").locator("#node-rtx3090")).to_be_visible()
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        for frame in page.frames:
+            frame.wait_for_function(f"{theme} === '|{scheme}'", timeout=5000)
+    page.click("[data-dh-theme-toggle]")  # a choice reaches the dashboard, and so does taking it back
+    for frame in page.frames:
+        frame.wait_for_function(f"{theme} === 'dh-theme=light|light'", timeout=5000)
+    page.click("[data-dh-theme-toggle]")
+    for frame in page.frames:
+        frame.wait_for_function(f"{theme} === '|dark'", timeout=5000)
+
+
 def test_a_missing_tape_is_reported(site, browser):
     pg = browser.new_page()
     pg.route("**/tape/*.json", lambda r: r.abort())
